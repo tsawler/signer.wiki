@@ -88,18 +88,17 @@ type Signature struct {
 // SignURL generates a signed url and returns it, stripping off http:// and https://
 func (s *Signature) SignURL(data string) (string, error) <span class="cov8" title="1">{
         // verify this is a url
-        _, err := url.ParseRequestURI(data)
+        u, err := url.ParseRequestURI(data)
         if err != nil </span><span class="cov8" title="1">{
                 return "", err
         }</span>
 
         <span class="cov8" title="1">var urlToSign string
-
-        ex := strings.Split(data, "//")
-        exploded := strings.Split(ex[1], "/")
-        domain := exploded[0]
-        exploded[0] = ""
-        stringToSign := strings.Join(exploded, "")
+        q := ""
+        if u.RawQuery != "" </span><span class="cov8" title="1">{
+                q = "?"
+        }</span>
+        <span class="cov8" title="1">stringToSign := fmt.Sprintf("%s%s%s", u.Path, q, u.RawQuery)
 
         pen := danger.New([]byte(s.Secret), danger.Timestamp)
 
@@ -114,21 +113,22 @@ func (s *Signature) SignURL(data string) (string, error) <span class="cov8" titl
         <span class="cov8" title="1">tokenBytes := pen.Sign([]byte(urlToSign))
         token := string(tokenBytes)
 
-        return fmt.Sprintf("%s//%s/%s", ex[0], domain, token), nil</span>
+        return fmt.Sprintf("%s://%s%s", u.Scheme, u.Host, token), nil</span>
 }
 
 // VerifyURL verifies a signed url and returns true if it is valid,
 // false if it is not. Note that http:// and https:// are stripped off
 // before verification
 func (s *Signature) VerifyURL(data string) (bool, error) <span class="cov8" title="1">{
-        _, err := url.ParseRequestURI(data)
+        u, err := url.ParseRequestURI(data)
         if err != nil </span><span class="cov8" title="1">{
                 return false, err
         }</span>
-        <span class="cov8" title="1">ex := strings.Split(data, "//")
-        exploded := strings.Split(ex[1], "/")
-        exploded[0] = ""
-        stringToVerify := strings.Join(exploded, "")
+        <span class="cov8" title="1">q := ""
+        if u.RawQuery != "" </span><span class="cov8" title="1">{
+                q = "?"
+        }</span>
+        <span class="cov8" title="1">stringToVerify := fmt.Sprintf("%s%s%s", u.Path, q, u.RawQuery)
 
         pen := danger.New([]byte(s.Secret), danger.Timestamp)
 
